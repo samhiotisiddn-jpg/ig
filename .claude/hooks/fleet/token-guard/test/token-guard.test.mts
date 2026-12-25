@@ -98,7 +98,8 @@ describe('token-guard hook', () => {
       assert.match(r.stderr, /Linear API token/)
     })
     it('GitHub PAT', () => {
-      const r = runHook('echo ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcd1234')
+      const ghpFixture = 'ghp_' + 'a'.repeat(36)
+      const r = runHook(`echo ${ghpFixture}`)
       assert.equal(r.code, 2)
       assert.match(r.stderr, /GitHub personal access token/)
     })
@@ -135,7 +136,8 @@ describe('token-guard hook', () => {
       assert.match(r.stderr, /GitHub user access token/)
     })
     it('AWS access key', () => {
-      const r = runHook('echo AKIAIOSFODNN7EXAMPLE')
+      const awsFixture = 'AKIA' + 'B'.repeat(16)
+      const r = runHook(`echo ${awsFixture}`)
       assert.equal(r.code, 2)
       assert.match(r.stderr, /AWS access key/)
     })
