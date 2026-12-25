@@ -132,7 +132,7 @@ test('blocks GITHUB_TOKEN in .env', async () => {
   const result = await runHook({
     tool_input: {
       file_path: '/x/proj/.env',
-      new_string: 'GITHUB_TOKEN=ghp_real_token_value\n',
+      new_string: `GITHUB_TOKEN=${'ghp_' + 'c'.repeat(36)}\n`,
     },
     tool_name: 'Write',
   })
