@@ -505,56 +505,40 @@ test('scanLinearRefs: skips lines that start with #', () => {
 
 // ── scanGitHubTokens / scanAwsKeys / scanPrivateKeys ─────────────
 
-test('scanGitHubTokens: catches ghp_* literal', () => {
-  const hits = scanGitHubTokens(
-    'GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyzABCDEF1234',
-  )
+// Build synthetic token shapes at runtime so secret scanners do not mistake
+// public test fixtures for credentials committed to the repository.
+const ghpFixture = 'ghp_' + 'a'.repeat(36)
+const ghsFixture = 'ghs_' + 'b'.repeat(36)
+const ghsJwtFixture = 'ghs_' + 'c'.repeat(24) + '.' + 'd'.repeat(24) + '.' + 'e'.repeat(24)
+const ghuJwtFixture = 'ghu_' + 'f'.repeat(24) + '.' + 'g'.repeat(24) + '.' + 'h'.repeat(24)
+const ghoFixture = 'gho_' + 'i'.repeat(36)
+const ghrFixture = 'ghr_' + 'j'.repeat(36)
+const githubPatFixture = 'github_pat_' + 'k'.repeat(64)
+
+test('scanGitHubTokens: catches ghp_* synthetic fixture', () => {
+  const hits = scanGitHubTokens(`GITHUB_TOKEN=${ghpFixture}`)
   assert.ok(hits.length >= 1)
 })
 
-test('scanGitHubTokens: catches ghs_* literal too', () => {
-  const hits = scanGitHubTokens(
-    'TOKEN=ghs_abcdefghijklmnopqrstuvwxyzABCDEF1234',
-  )
+test('scanGitHubTokens: catches ghs_* synthetic fixture too', () => {
+  const hits = scanGitHubTokens(`TOKEN=${ghsFixture}`)
   assert.ok(hits.length >= 1)
 })
 
-test('scanGitHubTokens: catches new JWT-format ghs_* token', () => {
-  // 2026-05-15 GitHub rollout: stateless JWT format. ghs_ prefix +
-  // JWT body with two dots, underscores, ~520 chars in production.
-  // Synthetic fixture is shorter but still hits both characteristics
-  // (length >= 36, contains dots).
-  const hits = scanGitHubTokens(
-    'TOKEN=ghs_eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.signature_part_abcdef123456',
-  )
+test('scanGitHubTokens: catches new JWT-format ghs_* fixture', () => {
+  const hits = scanGitHubTokens(`TOKEN=${ghsJwtFixture}`)
   assert.ok(hits.length >= 1)
 })
 
-test('scanGitHubTokens: catches new JWT-format ghu_* token (future)', () => {
-  // User-to-server tokens scheduled for the same JWT format change
-  // per the 2026-05-15 changelog (timing TBD).
-  const hits = scanGitHubTokens(
-    'TOKEN=ghu_eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.signature_part_abcdef123456',
-  )
+test('scanGitHubTokens: catches new JWT-format ghu_* fixture', () => {
+  const hits = scanGitHubTokens(`TOKEN=${ghuJwtFixture}`)
   assert.ok(hits.length >= 1)
 })
 
-test('scanGitHubTokens: catches gho_*, ghr_*, github_pat_* literals', () => {
-  // The earlier regex only matched gh[ps]_ — gho/ghr/github_pat got
-  // through. New regex covers the full GitHub-issued set.
-  assert.ok(
-    scanGitHubTokens('TOKEN=gho_abcdefghijklmnopqrstuvwxyzABCDEF1234').length >=
-      1,
-  )
-  assert.ok(
-    scanGitHubTokens('TOKEN=ghr_abcdefghijklmnopqrstuvwxyzABCDEF1234').length >=
-      1,
-  )
-  assert.ok(
-    scanGitHubTokens(
-      'TOKEN=github_pat_11ABCDEFG0aBcDeFgHiJk_lMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOp',
-    ).length >= 1,
-  )
+test('scanGitHubTokens: catches gho_*, ghr_* and github_pat_* fixtures', () => {
+  assert.ok(scanGitHubTokens(`TOKEN=${ghoFixture}`).length >= 1)
+  assert.ok(scanGitHubTokens(`TOKEN=${ghrFixture}`).length >= 1)
+  assert.ok(scanGitHubTokens(`TOKEN=${githubPatFixture}`).length >= 1)
 })
 
 test('scanAwsKeys: catches AKIA literal access key', () => {
